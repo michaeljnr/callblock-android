@@ -31,6 +31,8 @@ public class MainActivity extends Activity {
     private static final int REQ_ROLE = 1;
     private static final int REQ_CONTACTS = 2;
     private static final int REQ_CALL_LOG = 3;
+    private static final int REQ_CLEAN = 4;
+    private boolean askedLogThisSession = false;
 
     private static final int RED = Color.parseColor("#C62828");
     private static final int GREEN = Color.parseColor("#2E7D32");
@@ -63,6 +65,14 @@ public class MainActivity extends Activity {
         super.onResume();
         Monetization.refresh(this);
         refresh();
+        if (CallLogImport.available() && Store.getFlag(this, Store.K_HIDE_FROM_LOG)) {
+            if (CallLogImport.canClean(this)) {
+                new Thread(() -> CallLogImport.cleanBlocked(getApplicationContext())).start();
+            } else if (!askedLogThisSession && hasRole()) {
+                askedLogThisSession = true;
+                askCallLogAccess(REQ_CLEAN);
+            }
+        }
     }
 
     @Override
@@ -220,7 +230,10 @@ public class MainActivity extends Activity {
                 Store.K_AUTO_REPEAT, true));
         opts.addView(toggle("Night mode: block unknown numbers 10pm–7am ★", Store.K_NIGHT, true));
         opts.addView(toggle("Strict: block everyone not in my contacts ★", Store.K_BLOCK_UNKNOWN, true));
-        opts.addView(toggle("Keep blocked calls out of the phone's call log", Store.K_HIDE_FROM_LOG, false));
+        if (CallLogImport.available()) {
+            // Android always logs blocked calls; only the direct APK may delete them afterwards.
+            opts.addView(toggle("Remove blocked calls from the phone's call log", Store.K_HIDE_FROM_LOG, false));
+        }
         root.addView(opts);
 
         // ---- Backup
@@ -250,6 +263,17 @@ public class MainActivity extends Activity {
         });
         logHead.addView(clear);
         logCard.addView(logHead);
+        if (CallLogImport.available()) {
+            Button clean = button("Remove blocked calls from phone's call log now");
+            clean.setOnClickListener(v -> {
+                if (!CallLogImport.canClean(this)) {
+                    askCallLogAccess(REQ_CLEAN);
+                    return;
+                }
+                cleanNow();
+            });
+            logCard.addView(clean);
+        }
         logBox = new LinearLayout(this);
         logBox.setOrientation(LinearLayout.VERTICAL);
         logCard.addView(logBox);
@@ -475,6 +499,26 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_CALL_LOG && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             scanCallLog();
         }
+        if (requestCode == REQ_CLEAN) {
+            if (CallLogImport.canClean(this)) {
+                cleanNow();
+            } else {
+                toast("Allow Call logs for CallBlock: Settings › Apps › CallBlock › Permissions › Call logs");
+            }
+        }
+    }
+
+    private void askCallLogAccess(int req) {
+        requestPermissions(new String[]{Manifest.permission.READ_CALL_LOG,
+                Manifest.permission.WRITE_CALL_LOG}, req);
+    }
+
+    private void cleanNow() {
+        new Thread(() -> {
+            int n = CallLogImport.cleanBlocked(getApplicationContext());
+            runOnUiThread(() -> toast(n == 0 ? "Call log is already clean"
+                    : "Removed " + n + " blocked call" + (n == 1 ? "" : "s") + " from your call log"));
+        }).start();
     }
 
     private void askContactsIfNeeded() {

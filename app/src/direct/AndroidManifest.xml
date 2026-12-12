@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Direct APK only: lets "Scan my call log" find repeat callers from the last 30 days. -->
+    <!-- Direct APK only: "Scan my call log" finds repeat callers from the last 30 days. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Direct APK only: Android always logs blocked calls; CallBlock removes those entries. -->
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
 </manifest>

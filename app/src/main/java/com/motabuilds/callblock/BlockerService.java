@@ -47,7 +47,10 @@ public class BlockerService extends CallScreeningService {
 
         try {
             if (unknown) Store.recordCall(this, number, reason != null, System.currentTimeMillis());
-            if (reason != null) Store.log(this, number, reason);
+            if (reason != null) {
+                Store.log(this, number, reason);
+                CallLogImport.cleanSoon(this);
+            }
         } catch (Exception ignored) {
         }
     }

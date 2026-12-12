@@ -165,6 +165,18 @@ public final class Store {
         return null;
     }
 
+    /** True if CallBlock blocked this number (a rule matches it, or history shows it blocked). */
+    public static boolean wasBlockedByUs(Context c, String rawNumber) {
+        String n = normalize(rawNumber);
+        if (n.isEmpty()) return false;
+        if (matchingRule(c, n) != null) return true;
+        for (String rec : lines(prefs(c).getString(K_HISTORY, ""))) {
+            String[] p = rec.split("\\|");
+            if (p.length >= 3 && p[1].equals(n) && "B".equals(p[2])) return true;
+        }
+        return false;
+    }
+
     // ================= call history (unknown callers only) =================
 
     /** One record per incoming call from a number not in contacts: time|number|B or A. */
