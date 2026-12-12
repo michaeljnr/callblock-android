@@ -1,4 +1,4 @@
-name: Build APK
+name: Build CallBlock
 
 on:
   push:
@@ -21,22 +21,39 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.13'
 
-      - name: Build signed release APK
-        run: gradle assembleRelease --no-daemon
+      # Maven Central sometimes answers "429 Too Many Requests"; retry instead of failing.
+      - name: Build direct APK + Play Store bundle
+        run: |
+          for i in 1 2 3; do
+            gradle assembleDirectRelease bundlePlayRelease --no-daemon && exit 0
+            echo "Build attempt $i failed, retrying in 30s"; sleep 30
+          done
+          exit 1
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk CallBlock.apk
+      - name: Collect files
+        run: |
+          VER=$(grep versionName app/build.gradle | sed -E "s/.*'(.*)'.*/\1/")
+          echo "VER=$VER" >> $GITHUB_ENV
+          cp app/build/outputs/apk/direct/release/app-direct-release.apk CallBlock.apk
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab CallBlock-PlayStore.aab
 
       - uses: actions/upload-artifact@v4
         with:
-          name: CallBlock-apk
-          path: CallBlock.apk
+          name: CallBlock-${{ env.VER }}
+          path: |
+            CallBlock.apk
+            CallBlock-PlayStore.aab
 
       - name: Publish to Releases (easy phone download)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: CallBlock build ${{ github.run_number }}
-          files: CallBlock.apk
+          tag_name: v${{ env.VER }}-build-${{ github.run_number }}
+          name: CallBlock ${{ env.VER }} (build ${{ github.run_number }})
+          body: |
+            **CallBlock.apk**: install this on your phone (everything unlocked, no ads).
+            **CallBlock-PlayStore.aab**: upload this to Google Play Console (free + ads + Pro subscription).
+          files: |
+            CallBlock.apk
+            CallBlock-PlayStore.aab
