@@ -41,7 +41,7 @@ public final class Store {
                 .putBoolean(K_ALLOW_CONTACTS, true)
                 .putBoolean(K_BLOCK_HIDDEN, false)
                 .putBoolean(K_BLOCK_UNKNOWN, false)
-                .putBoolean(K_HIDE_FROM_LOG, false)
+                .putBoolean(K_HIDE_FROM_LOG, true)
                 .putBoolean(K_SEEDED, true)
                 .apply();
     }
