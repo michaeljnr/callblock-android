@@ -112,10 +112,8 @@ public final class Monetization {
         }
         boolean was = Store.getFlag(a, Store.K_PRO_CACHE);
         Store.setFlag(a, Store.K_PRO_CACHE, pro);
-        if (pro != was) {
-            main.post(() -> {
-                if (pro) Toast.makeText(a, "CallBlock Pro is active. Thank you!", Toast.LENGTH_LONG).show();
-            });
+        if (pro && !was) {
+            main.post(() -> Toast.makeText(a, "CallBlock Pro is active. Thank you!", Toast.LENGTH_LONG).show());
         }
         notifyChanged();
     }
