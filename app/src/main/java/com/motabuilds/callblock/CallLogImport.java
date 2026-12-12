@@ -36,8 +36,10 @@ public final class CallLogImport {
         if (!canClean(c)) return 0;
         int removed = 0;
         String[] cols = {CallLog.Calls._ID, CallLog.Calls.NUMBER};
-        String where = CallLog.Calls.TYPE + "=?";
-        String[] args = {String.valueOf(CallLog.Calls.BLOCKED_TYPE)};
+        // Every entry except calls you answered or made yourself: covers "blocked", "rejected",
+        // "missed" and phone makers' own types (Samsung logs some blocked calls differently).
+        String where = CallLog.Calls.TYPE + " NOT IN (?,?)";
+        String[] args = {String.valueOf(CallLog.Calls.INCOMING_TYPE), String.valueOf(CallLog.Calls.OUTGOING_TYPE)};
         try (Cursor cur = c.getContentResolver().query(CallLog.Calls.CONTENT_URI, cols, where, args, null)) {
             if (cur == null) return 0;
             while (cur.moveToNext()) {
